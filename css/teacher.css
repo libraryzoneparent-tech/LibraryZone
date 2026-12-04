@@ -47,6 +47,9 @@ td{font-size:14px}
 .pay-btn{min-width:92px}
 .pay-btn.unpaid{background:#fff0df;color:#9b0000}
 .pay-btn.paid{background:#e9f7ed;color:#23743b}
+.payment-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.exception-btn{background:#f0ebff;color:#563d8c;white-space:nowrap}
+.exception-btn.selected{background:#563d8c;color:#fff}
 .fee{font-variant-numeric:tabular-nums;font-weight:700}
 @media(max-width:850px){
   .page{padding:15px}
