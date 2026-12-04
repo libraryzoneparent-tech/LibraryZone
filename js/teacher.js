@@ -83,6 +83,7 @@ function filtered(){
   return records.filter(r=>{
     const late=isLate(r);
     const paid=!!r.feePaid;
+    const excepted=r.feeStatus==='exception';
     const current=!r.returnDate;
 
     if(grade!=='all' && String(r.grade||'')!==grade) return false;
@@ -91,7 +92,7 @@ function filtered(){
     if(status==='current' && !current) return false;
     if(status==='returned' && current) return false;
     if(status==='late' && !late) return false;
-    if(status==='unpaid' && !(late && !paid)) return false;
+    if(status==='unpaid' && !(late && !paid && !excepted)) return false;
     if(status==='paid' && !(late && paid)) return false;
 
     return true;
@@ -113,11 +114,11 @@ function render(){
 
     let payment='—';
     if(late || fee>0){
-      payment=`<button class="pay-btn ${r.feePaid?'paid':'unpaid'}"
-        data-tx="${esc(String(r.txId))}"
-        data-paid="${r.feePaid?'true':'false'}">
-        ${r.feePaid?'Paid':'Mark paid'}
-      </button>`;
+      const tx=esc(String(r.txId));
+      payment=`<div class="payment-actions">
+        <button class="pay-btn ${r.feePaid?'paid':'unpaid'}" data-tx="${tx}" data-paid="${r.feePaid?'true':'false'}">${r.feePaid?'Paid':'Mark paid'}</button>
+        <button class="exception-btn ${r.feeStatus==='exception'?'selected':''}" data-tx="${tx}">Exception made</button>
+      </div>`;
     }
 
     return `<tr>
@@ -136,11 +137,14 @@ function render(){
   body.querySelectorAll('.pay-btn').forEach(btn=>{
     btn.addEventListener('click',()=>togglePaid(btn.dataset.tx,btn.dataset.paid!=='true'));
   });
+  body.querySelectorAll('.exception-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>setException(btn.dataset.tx));
+  });
 
   $('statCurrent').textContent=records.filter(r=>!r.returnDate).length;
   $('statReturned').textContent=records.filter(r=>!!r.returnDate).length;
   $('statLate').textContent=records.filter(isLate).length;
-  $('statUnpaid').textContent=records.filter(r=>isLate(r)&&!r.feePaid).length;
+  $('statUnpaid').textContent=records.filter(r=>isLate(r)&&!r.feePaid&&r.feeStatus!=='exception').length;
 }
 
 async function togglePaid(txId, paid){
@@ -149,15 +153,26 @@ async function togglePaid(txId, paid){
   try{
     const data=await api('/api/teacher/fee',{
       method:'PUT',
-      body:JSON.stringify({txId,paid})
+      body:JSON.stringify({txId,status:paid?'paid':'unpaid'})
     });
     const item=records.find(r=>String(r.txId)===String(txId));
-    if(item) item.feePaid=!!data.paid;
+    if(item){item.feePaid=!!data.paid;item.feeStatus=data.status|| (data.paid?'paid':'unpaid');}
     render();
   }catch(e){
     alert(e.message);
     render();
   }
+}
+
+async function setException(txId){
+  const btn=[...document.querySelectorAll('.exception-btn')].find(b=>b.dataset.tx===String(txId));
+  if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  try{
+    const data=await api('/api/teacher/fee',{method:'PUT',body:JSON.stringify({txId,status:'exception'})});
+    const item=records.find(r=>String(r.txId)===String(txId));
+    if(item){item.feePaid=!!data.paid;item.feeStatus=data.status||'exception';}
+    render();
+  }catch(e){alert(e.message);render();}
 }
 
 async function loadPortal(){
