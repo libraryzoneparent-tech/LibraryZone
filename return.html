@@ -23,9 +23,20 @@
     .fees-list{margin-top:12px;border-radius:8px;padding:10px;background:#fff;border:1px solid #eef5ff}
     .fee-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f4f7fb}
     .fee-row:last-child{border-bottom:none}
+    .connection-overlay{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(18,31,52,.62)}
+    .connection-dialog{width:min(420px,100%);padding:26px;border-radius:14px;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.24);text-align:center}
+    .connection-spinner{width:42px;height:42px;margin:0 auto 16px;border:4px solid #dce7fb;border-top-color:var(--accent);border-radius:50%;animation:connection-spin .8s linear infinite}
+    @keyframes connection-spin{to{transform:rotate(360deg)}}
+    .connection-dialog h2{margin:0 0 8px;font-size:19px;color:#222}
+    .connection-dialog p{margin:0;color:var(--muted);line-height:1.5}
+    .connection-dialog.error .connection-spinner{display:none}
+    .connection-overlay.visible{display:flex}
+    #retryConnectionBtn{margin-top:16px}
+    button:disabled,input:disabled{opacity:.55;cursor:not-allowed}
   </style>
 </head>
 <body>
+  <div id="connectionOverlay" class="connection-overlay" role="alertdialog" aria-modal="true" aria-labelledby="connectionTitle" aria-describedby="connectionMessage"><div class="connection-dialog"><div class="connection-spinner" aria-hidden="true"></div><h2 id="connectionTitle">Connecting to the database</h2><p id="connectionMessage">Please wait. Book scanning will be available after the database connects.</p><button id="retryConnectionBtn" type="button" hidden>Retry connection</button></div></div>
   <div class="wrap">
     <header>
       <img alt="" style="width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#2d6cdf,#8fb4ff)">
@@ -40,14 +51,14 @@
 
     <div class="card" aria-live="polite">
       <label for="studentId">Student ID (optional)</label>
-      <input id="studentId" placeholder="Optional. If blank, system finds active borrower for scanned book" autocomplete="off" />
+      <input id="studentId" placeholder="Optional. If blank, system finds active borrower for scanned book" autocomplete="off" disabled />
 
       <label for="barcode" style="margin-top:10px">Scan book barcode</label>
-      <input id="barcode" placeholder="Scan book here (BK0001)" autocomplete="off" />
+      <input id="barcode" placeholder="Scan book here (BK0001)" autocomplete="off" disabled />
 
       <div class="controls">
-        <button id="clearBtn" class="secondary">Clear</button>
-        <button id="printFeesBtn" class="secondary" style="margin-left:auto">Print Fees</button>
+        <button id="clearBtn" class="secondary" disabled>Clear</button>
+        <button id="printFeesBtn" class="secondary" style="margin-left:auto" disabled>Print Fees</button>
       </div>
 
       <div id="resultMsg" class="small"></div>
@@ -75,6 +86,8 @@ const LS = {
   ADMIN: 'lib_admin_final',
   PAYMENTS: 'lib_payments_final'
 };
+
+let databaseConnected = false;
 
 let dbData = {
   [LS.HISTORY]: [],
@@ -290,6 +303,7 @@ async function recordPayment(tx, amount, bookTitle){
    Returning a book records the return and outstanding fee only.
    It must NOT imply that the fee was paid. */
 async function performAutoReturn(barcode){
+  if(!databaseConnected) return;
   const barcodeTrim = String(barcode || '').trim();
 
   if(!barcodeTrim){
@@ -315,25 +329,23 @@ async function performAutoReturn(barcode){
   const book = books.find(b => String(b.barcode) === barcodeTrim);
   const fee = computeFeeForTx(tx, admin);
 
-  // Record return date and fee assessed, but leave payment status unpaid.
+  // Record return date and fee assessed without changing the existing payment status.
   tx.returnDate = new Date().toISOString();
   tx.overdueFee = fee;
-  tx.feePaid = false;
-  tx.feePaidAt = null;
-  tx.feePaidBy = null;
+  // Keep the existing payment/exception status exactly as it was before return.
 
   if(book) book.available = true;
 
-  setResult('Saving return to PostgreSQL...', 'info');
+  setResult('Saving return', 'info');
 
   try {
     await saveDatabaseKey(LS.HISTORY, history);
     await saveDatabaseKey(LS.BOOKS, books);
 
     if(fee > 0){
-      setResult(`Returned ${barcodeTrim}. Outstanding late fee: ${fee.toFixed(2)} — NOT marked as paid. Saved to PostgreSQL.`, 'ok');
+      setResult(`Returned ${barcodeTrim}. Outstanding late fee: ${fee.toFixed(2)} — NOT marked as paid. `, 'ok');
     } else {
-      setResult(`Returned ${barcodeTrim}. No late fee. Saved to PostgreSQL.`, 'ok');
+      setResult(`Returned ${barcodeTrim}. No late fee.`, 'ok');
     }
 
     playSuccessSound();
@@ -455,6 +467,8 @@ async function retryPendingFirebaseFees(){
 }
 
 /* Esc key clears last scanned barcode */
+document.getElementById('retryConnectionBtn').addEventListener('click', () => window.location.reload());
+
 document.getElementById('clearBtn').addEventListener('click', () => {
   document.getElementById('barcode').value = '';
   document.getElementById('studentId').value = '';
@@ -472,6 +486,7 @@ document.getElementById('printFeesBtn').addEventListener('click', () => {
   let t = null;
   const TIMEOUT = 60;
   window.addEventListener('keydown', (e) => {
+    if(!databaseConnected){ e.preventDefault(); e.stopImmediatePropagation(); return; }
     // if user is focused in an input and typing, allow normal typing.
     const active = document.activeElement;
     const isInputActive = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
@@ -521,21 +536,30 @@ window.addEventListener('storage', (e) => {
 
 
 /* Load the authoritative PostgreSQL data before allowing returns. */
-(async function initReturnPage(){
-  const barcodeInput = document.getElementById('barcode');
-  try {
-    setResult('Connecting to LibraryZone database...', 'info');
+async function initReturnPage(){
+  const barcodeInput=document.getElementById('barcode'), studentInput=document.getElementById('studentId');
+  const overlay=document.getElementById('connectionOverlay'), dialog=overlay.querySelector('.connection-dialog');
+  const retry=document.getElementById('retryConnectionBtn');
+  overlay.classList.add('visible'); retry.hidden=true; retry.disabled=true; dialog.classList.remove('error');
+  databaseConnected=false; barcodeInput.disabled=true; studentInput.disabled=true;
+  document.getElementById('clearBtn').disabled=true; document.getElementById('printFeesBtn').disabled=true;
+  setResult('', 'info');
+  try{
     await loadDatabase();
-    setResult('Database connected. Ready to scan a book.', 'ok');
-    barcodeInput.focus();
-  } catch(err) {
-    console.error('LibraryZone database connection failed:', err);
-    setResult(`Database connection failed. Returns are disabled until PostgreSQL is available. ${err && err.message ? err.message : err}`, 'danger');
-    barcodeInput.disabled = true;
-    document.getElementById('printFeesBtn').disabled = true;
-    playErrorSound();
+    databaseConnected=true; overlay.classList.remove('visible');
+    barcodeInput.disabled=false; studentInput.disabled=false;
+    document.getElementById('clearBtn').disabled=false; document.getElementById('printFeesBtn').disabled=false;
+    setResult('Database connected. Ready to scan a book.', 'ok'); barcodeInput.focus();
+  }catch(err){
+    console.error('LibraryZone database connection failed:',err);
+    const detail=err&&err.message?` ${err.message}`:'';
+    document.getElementById('connectionTitle').textContent='Database connection required';
+    document.getElementById('connectionMessage').textContent=`Scanning is disabled until the database connects.${detail}`;
+    dialog.classList.add('error'); retry.hidden=false; retry.disabled=false;
+    setResult(`Database connection failed.${detail}`,'danger');
   }
-})();
+}
+initReturnPage();
 
 </script>
 </body>
