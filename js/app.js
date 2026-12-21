@@ -931,11 +931,15 @@ async function borrowSelectedBookFromModal(barcode){
   playSuccessSound();
 }
 
-function returnSelectedBookFromModal(barcode){
+async function returnSelectedBookFromModal(barcode){
   const logged=localStorage.getItem(LS_KEYS.LOGGED_STUDENT);
   if(!logged){ transientText('modalReturnMsg','Student must be logged in to return.'); playErrorSound(); return; }
   if(!barcode){ transientText('modalReturnMsg','Enter book barcode.'); playErrorSound(); return; }
   const student=JSON.parse(logged);
+  // The quick-return page and this app can both be open. Reload shared data
+  // first so a return cannot save an old history snapshot over fee payments.
+  try { await loadPostgresData(); }
+  catch(e) { transientText('modalReturnMsg','Could not refresh database before return. Please try again.'); playErrorSound(); return; }
   const history=getHistory();
   const tx=history.find(h=>h.studentId===student.studentId && h.barcode===barcode && !h.returnDate);
   if(!tx){ transientText('modalReturnMsg','No active borrow record found for this student and barcode.'); playErrorSound(); return; }
