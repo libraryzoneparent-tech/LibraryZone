@@ -312,6 +312,17 @@ async function performAutoReturn(barcode){
     return;
   }
 
+  // Refresh the shared history before every return. This page can stay open
+  // while the main app records fee payments; saving an older snapshot here
+  // would overwrite those payment flags on unrelated late books.
+  try {
+    await loadDatabase();
+  } catch (err) {
+    setResult(`Could not refresh database before return: ${err && err.message ? err.message : err}`, 'danger');
+    playErrorSound();
+    return;
+  }
+
   const history = load(LS.HISTORY, []);
   const books = load(LS.BOOKS, []);
   const admin = load(LS.ADMIN, {maxDays:14, weeklyFee:5.00});
