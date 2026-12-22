@@ -130,12 +130,13 @@ function load(key, fallback) {
 }
 
 async function saveDatabaseKey(key, val) {
-  dbData[key] = val;
-  try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
   await apiRequest(`/data/${encodeURIComponent(key)}`, {
     method: 'PUT',
     body: JSON.stringify({value: val})
   });
+  // Only publish the new value to this page/cache after PostgreSQL confirms it.
+  dbData[key] = val;
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
 }
 
 function formatDate(d){ return new Date(d).toLocaleString(); }
@@ -325,6 +326,9 @@ async function performAutoReturn(barcode){
 
   const history = load(LS.HISTORY, []);
   const books = load(LS.BOOKS, []);
+  // Keep pre-return snapshots so a failed second write can undo the first.
+  const oldHistory = JSON.parse(JSON.stringify(history));
+  const oldBooks = JSON.parse(JSON.stringify(books));
   const admin = load(LS.ADMIN, {maxDays:14, weeklyFee:5.00});
   const explicitStudent = String(document.getElementById('studentId').value || '').trim();
   const found = findActiveBorrow(history, barcodeTrim, explicitStudent);
@@ -367,7 +371,18 @@ async function performAutoReturn(barcode){
     bc.focus();
   } catch(err) {
     console.error('Return save failed:', err);
-    setResult(`Return was NOT saved to the database: ${err && err.message ? err.message : err}`, 'danger');
+    // The API has separate history and book-list keys. If one write fails,
+    // restore both snapshots so a partial return does not leave availability stale.
+    const rollbackErrors = [];
+    for (const [key, value] of [[LS.HISTORY, oldHistory], [LS.BOOKS, oldBooks]]) {
+      try { await saveDatabaseKey(key, value); }
+      catch (rollbackErr) { rollbackErrors.push(`${key}: ${rollbackErr && rollbackErr.message ? rollbackErr.message : rollbackErr}`); }
+    }
+    const detail = err && err.message ? err.message : err;
+    const rollbackDetail = rollbackErrors.length
+      ? ` Rollback also failed (${rollbackErrors.join('; ')}). Check the database before scanning this book again.`
+      : ' The original loan and book availability were restored; please retry the return.';
+    setResult(`Return was not completed: ${detail}.${rollbackDetail}`, 'danger');
     playErrorSound();
   }
 }
