@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>License Code Generator</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:Inter,system-ui,Arial;background:#f3f6fb;color:#222;margin:40px}
+    .card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 8px 30px #0002;max-width:480px;margin:auto}
+    h1{font-size:20px;color:#2d6cdf;margin-bottom:12px}
+    label{display:block;font-size:13px;margin-top:12px;color:#666}
+    input{box-sizing:border-box;width:100%;padding:10px;margin-top:6px;border:1px solid #e0e6ef;border-radius:6px}
+    button{background:#2d6cdf;color:#fff;border:0;padding:10px 14px;border-radius:6px;cursor:pointer;margin-top:16px}
+    button:disabled{opacity:.6;cursor:wait}
+    .output{white-space:pre-wrap;margin-top:20px;font-size:14px;background:#f7fbff;padding:12px;border-radius:8px;color:#07204b;border-left:6px solid #2d6cdf}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>License Code Generator</h1>
+    <label for="schoolInput">Enter School Registration Number</label>
+    <input id="schoolInput" type="text" autocomplete="off" placeholder="e.g., SCHOOL01" />
+    <label for="adminSecret">Generator Admin Secret</label>
+    <input id="adminSecret" type="password" autocomplete="off" />
+    <button id="generateBtn" type="button">Generate &amp; Save</button>
+    <div id="outputBox" class="output" style="display:none" role="status"></div>
+  </div>
+  <script>
+    const API_BASE = window.LZ_API_BASE || 'https://libraryzone-api.onrender.com';
+    const button = document.getElementById('generateBtn');
+    const output = document.getElementById('outputBox');
+
+    button.addEventListener('click', async () => {
+      const registrationNumber = document.getElementById('schoolInput').value.trim().toUpperCase();
+      const adminSecret = document.getElementById('adminSecret').value;
+      if (!registrationNumber) return alert('Please enter a school registration number.');
+      if (!adminSecret) return alert('Enter the generator admin secret.');
+
+      button.disabled = true;
+      output.style.display = 'block';
+      output.textContent = 'Creating license…';
+      try {
+        const response = await fetch(`${API_BASE}/api/licenses/generate`, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json','X-License-Admin-Secret':adminSecret},
+          body: JSON.stringify({registrationNumber})
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Could not create the license.');
+        output.textContent = `License key for "${result.registrationNumber}":\n${result.licenseKey}\n\nSaved to the database.`;
+      } catch (error) {
+        output.textContent = error.message || 'Could not create the license.';
+      } finally {
+        document.getElementById('adminSecret').value = '';
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
