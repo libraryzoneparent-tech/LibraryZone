@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibraryZone | Parent Directory</title>
+<style>
+:root{--navy:#14243b;--blue:#315f91;--ink:#1d2939;--muted:#667085;--line:#e5eaf1;--bg:#f4f7fb;--white:#fff;--green:#16845b;--shadow:0 12px 34px rgba(20,36,59,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif}
+button,input{font:inherit}.shell{max-width:1220px;margin:auto;padding:28px 22px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:13px}.mark{width:46px;height:46px;border-radius:14px;background:var(--navy);color:white;display:grid;place-items:center;font-weight:800;font-size:21px}.brand h1{font-size:20px;margin:0;color:var(--navy)}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--navy);color:white;font-weight:650;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.btn.secondary{background:#eaf0f7;color:var(--navy)}.btn.ghost{background:white;color:var(--navy);border:1px solid var(--line)}
+.panel,.stat,.tablebox{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.login{max-width:430px;margin:8vh auto;padding:30px}.login h2{margin:0 0 5px;color:var(--navy)}.login p{color:var(--muted);margin:0 0 24px}.field{display:block;margin:14px 0}.field span{display:block;font-size:13px;font-weight:650;margin-bottom:6px}.field input,.search{width:100%;border:1px solid #d7deea;border-radius:10px;padding:12px 13px;outline:none;background:white}.field input:focus,.search:focus{border-color:var(--blue);box-shadow:0 0 0 3px #315f911a}.msg{min-height:22px;color:#b42318;font-size:13px;margin-top:10px}
+.hidden{display:none!important}.welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;margin:10px 0 22px}.welcome h2{font-size:27px;color:var(--navy);margin:0}.welcome p{margin:4px 0 0;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}.stat{padding:18px 20px}.stat small{color:var(--muted);font-weight:600}.stat strong{display:block;font-size:28px;color:var(--navy);margin-top:3px}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:0 0 18px;padding:0 2px}.tab{border:0;background:transparent;color:var(--muted);font-weight:700;padding:12px 16px;border-bottom:3px solid transparent;cursor:pointer}.tab.active{color:var(--navy);border-bottom-color:var(--blue)}.tabview.hidden{display:none!important}
+.toolbar{padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.search{max-width:480px;flex:1;min-width:220px}.count{color:var(--muted);font-size:13px;margin-left:auto}
+.tablebox{overflow:hidden}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px}th,td{text-align:left;padding:14px 17px;border-bottom:1px solid var(--line)}th{background:#f8fafc;color:#526174;font-size:12px;text-transform:uppercase;letter-spacing:.05em}tbody tr:hover{background:#f9fbfd}tbody tr:last-child td{border-bottom:0}.person{font-weight:700;color:var(--navy)}.sub{font-size:12px;color:var(--muted)}.pill{display:inline-block;border-radius:99px;background:#edf3fa;color:#315f91;padding:4px 9px;font-size:12px;font-weight:700}.open{border:1px solid #d9e2ed;background:white;color:var(--navy);border-radius:8px;padding:7px 11px;cursor:pointer;font-weight:650}
+.empty{padding:45px 20px;text-align:center;color:var(--muted)}.errorbox{background:#fff3f2;color:#b42318;border:1px solid #ffd4cf;padding:13px 15px;border-radius:11px;margin:14px 0}
+.modal{position:fixed;inset:0;background:#10182888;display:grid;place-items:center;padding:18px;z-index:10}.dialog{width:min(680px,100%);max-height:88vh;overflow:auto;background:white;border-radius:18px;padding:24px;box-shadow:0 24px 80px #0003}.dialoghead{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}.dialog h2{margin:0;color:var(--navy)}.close{border:0;background:#eef2f6;border-radius:9px;width:36px;height:36px;font-size:20px;cursor:pointer}.detailgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.detail{background:#f7f9fc;border:1px solid var(--line);padding:12px;border-radius:11px}.detail small{display:block;color:var(--muted);margin-bottom:3px}.detail strong{overflow-wrap:anywhere}.sectiontitle{font-size:14px;margin:20px 0 9px;color:var(--navy)}.children{display:grid;gap:9px}.child{padding:12px 14px;border:1px solid var(--line);border-radius:10px;display:flex;justify-content:space-between;gap:12px}.foot{color:#98a2b3;font-size:12px;text-align:center;margin-top:22px}
+@media(max-width:680px){.shell{padding:18px 13px 40px}.top{align-items:flex-start}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.welcome{align-items:flex-start;flex-direction:column}.welcome h2{font-size:23px}.detailgrid{grid-template-columns:1fr}.count{margin-left:0;width:100%}.login{margin:5vh auto;padding:23px}}
+</style>
+</head>
+<body>
+<section id="loginView" class="login panel">
+  <div class="brand" style="margin-bottom:22px"><div class="mark">LZ</div><div><h1>LibraryZone</h1><p>Parent Directory · Staff access</p></div></div>
+  <h2>Sign in</h2><p>Use your authorized Teacher Portal account.</p>
+  <label class="field"><span>School registration number</span><input id="registrationNumber" autocomplete="organization" placeholder="e.g. LIBRARY01"></label>
+  <label class="field"><span>Teacher email</span><input id="email" type="email" autocomplete="username" placeholder="name@example.com"></label>
+  <label class="field"><span>Password</span><input id="password" type="password" autocomplete="current-password" placeholder="Password"></label>
+  <button id="loginBtn" class="btn" style="width:100%">Sign in to Parent Directory</button>
+  <div id="loginMsg" class="msg"></div>
+</section>
+
+<main id="appView" class="shell hidden">
+  <header class="top">
+    <div class="brand"><div class="mark">LZ</div><div><h1>LibraryZone</h1><p>Parent Directory</p></div></div>
+    <button id="logoutBtn" class="btn secondary">Sign out</button>
+  </header>
+  <div class="welcome"><div><h2>Parent Directory</h2><p>Manage parent records and review borrowing activity from parent accounts.</p></div><button id="refreshBtn" class="btn ghost">↻ Refresh data</button></div>
+  <nav class="tabs" aria-label="Parent directory sections">
+    <button class="tab active" data-tab="parentsTab">Parents</button>
+    <button class="tab" data-tab="parentBooksTab">Parents' Books</button>
+  </nav>
+  <div id="loadError" class="errorbox hidden"></div>
+  <section id="parentsTab" class="tabview">
+    <div class="stats">
+      <div class="stat"><small>Total parents</small><strong id="totalParents">—</strong></div>
+      <div class="stat"><small>Linked students</small><strong id="totalChildren">—</strong></div>
+      <div class="stat"><small>Parents without linked students</small><strong id="noChildren">—</strong></div>
+    </div>
+    <div class="toolbar panel">
+      <input id="search" class="search" type="search" placeholder="Search by parent name, username, ID or student...">
+      <span id="resultCount" class="count"></span>
+    </div>
+    <div class="tablebox">
+      <div class="tablewrap">
+        <table><thead><tr><th>Parent</th><th>Username / Portal email</th><th>Parent ID</th><th>Students</th><th>Books borrowed</th><th></th></tr></thead><tbody id="parentRows"></tbody></table>
+      </div>
+      <div id="empty" class="empty hidden">No parent records match your search.</div>
+    </div>
+  </section>
+  <section id="parentBooksTab" class="tabview hidden">
+    <div class="stats">
+      <div class="stat"><small>Total parent borrowing records</small><strong id="parentBorrowTotal">—</strong></div>
+      <div class="stat"><small>Currently borrowed by parents</small><strong id="parentBorrowOut">—</strong></div>
+      <div class="stat"><small>Returned by parents</small><strong id="parentBorrowReturned">—</strong></div>
+      <div class="stat"><small>Outstanding fees</small><strong id="parentFeesOutstanding">—</strong></div>
+    </div>
+    <div class="toolbar panel">
+      <input id="booksSearch" class="search" type="search" placeholder="Search parent, username, book title or barcode...">
+      <span id="booksResultCount" class="count"></span>
+    </div>
+    <div class="tablebox">
+      <div class="tablewrap">
+        <table><thead><tr><th>Parent</th><th>Username</th><th>Book</th><th>Barcode</th><th>Borrowed</th><th>Returned</th><th>Fee</th><th>Payment</th></tr></thead><tbody id="parentBookRows"></tbody></table>
+      </div>
+      <div id="booksEmpty" class="empty hidden">No parent borrowing records match your search.</div>
+    </div>
+  </section>
+  <div class="foot">Parent records are loaded from the LibraryZone database for the selected school.</div>
+</main>
+
+<div id="detailModal" class="modal hidden">
+  <section class="dialog">
+    <div class="dialoghead"><div><h2 id="detailName">Parent details</h2><div class="sub" id="detailId"></div></div><button id="closeModal" class="close" aria-label="Close">×</button></div>
+    <div class="detailgrid">
+      <div class="detail"><small>Parent username</small><strong id="detailUsername">—</strong></div>
+      <div class="detail"><small>Parent ID</small><strong id="detailParentId">—</strong></div>
+      <div class="detail"><small>Weekly borrowing fee</small><strong id="detailFee">—</strong></div>
+      <div class="detail"><small>Linked students</small><strong id="detailChildCount">—</strong></div>
+    </div>
+    <h3 class="sectiontitle">Linked students</h3>
+    <div id="childList" class="children"></div>
+    <h3 class="sectiontitle">Books borrowed by this parent</h3>
+    <div id="borrowList" class="children"></div>
+  </section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+/* Keep this Firebase project aligned with the existing LibraryZone Teacher Portal. */
+const firebaseConfig = {
+  apiKey: "AIzaSyDlX9t7jG5dm2t3XoPts2EAPZ3VBnxxBjI",
+  authDomain: "libraryzoneparent-36d5a.firebaseapp.com",
+  projectId: "libraryzoneparent-36d5a",
+  storageBucket: "libraryzoneparent-36d5a.firebasestorage.app",
+  messagingSenderId: "906159197620",
+  appId: "1:906159197620:web:04b70b5f426e462a4936e1",
+  measurementId: "G-3S0RCHLZJV"
+};
+const API_BASE = "https://libraryzone-api.onrender.com";
+const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(app);
+let parentData = [];
+
+const $ = id => document.getElementById(id);
+$("registrationNumber").value=new URLSearchParams(location.search).get('registrationNumber')||localStorage.getItem('lib_school_registration')||'';
+function getRegistrationNumber(){
+  const registrationNumber=$("registrationNumber").value.trim().toUpperCase();
+  if(!registrationNumber)throw new Error("Enter your school registration number to load that school's records.");
+  localStorage.setItem('lib_school_registration',registrationNumber);
+  return registrationNumber;
+}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(value){return Number(value||0).toLocaleString("es-MX",{style:"currency",currency:"MXN"});}
+function showError(message){$("loadError").textContent=message;$("loadError").classList.remove("hidden");}
+function clearError(){$("loadError").textContent="";$("loadError").classList.add("hidden");}
+function showApp(){ $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden"); }
+function showLogin(){ $("appView").classList.add("hidden"); $("loginView").classList.remove("hidden"); }
+
+async function apiGetParents(){
+  const user=auth.currentUser;
+  if(!user) throw new Error("Your sign-in session has ended. Please sign in again.");
+  const registrationNumber=getRegistrationNumber();
+  const token=await user.getIdToken();
+  const url=new URL(`${API_BASE}/api/teacher/parents`);
+  url.searchParams.set('registrationNumber',registrationNumber);
+  const response=await fetch(url,{headers:{Authorization:`Bearer ${token}`}});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(payload.error||`Could not load parents (HTTP ${response.status}).`);
+  if(!Array.isArray(payload.parents)) throw new Error("The API response did not contain a parent list.");
+  return payload.parents;
+}
+async function loadParents(){
+  clearError();$("parentRows").innerHTML='<tr><td colspan="6" class="empty">Loading parent records…</td></tr>';
+  $("refreshBtn").disabled=true;
+  try{
+    parentData=await apiGetParents();
+    $("totalParents").textContent=parentData.length;
+    $("totalChildren").textContent=parentData.reduce((n,p)=>n+(p.children?.length||0),0);
+    $("noChildren").textContent=parentData.filter(p=>!p.children?.length).length;
+    renderRows();
+    renderParentBooks();
+  }catch(e){$("parentRows").innerHTML="";showError(e.message);}
+  finally{$("refreshBtn").disabled=false;}
+}
+function renderRows(){
+  const q=$("search").value.trim().toLowerCase();
+  const rows=parentData.filter(p=>{
+    const childText=(p.children||[]).map(c=>`${c.name||""} ${c.studentId||""} ${c.grade||""}`).join(" ");
+    return [p.name,p.username,p.email,p.parentId,p.studentId,childText].join(" ").toLowerCase().includes(q);
+  });
+  $("resultCount").textContent=`Showing ${rows.length} of ${parentData.length} parents`;
+  $("parentRows").innerHTML=rows.map((p,i)=>`<tr>
+    <td><div class="person">${esc(p.name||"Unnamed parent")}</div><div class="sub">${esc(p.email||"")}</div></td>
+    <td>${esc(p.username||p.email||"—")}</td>
+    <td>${esc(p.parentId||"—")}</td>
+    <td><span class="pill">${(p.children||[]).length} ${(p.children||[]).length===1?"student":"students"}</span></td>
+    <td><span class="pill">${(p.parentBorrowings||[]).filter(b=>!b.returnDate).length} currently out</span><div class="sub">${(p.parentBorrowings||[]).length} total records</div></td>
+    <td><button class="open" data-parent-index="${parentData.indexOf(p)}">View details</button></td>
+  </tr>`).join("");
+  $("empty").classList.toggle("hidden",rows.length!==0);
+}
+function allParentBorrowings(){
+  return parentData.flatMap(p=>(p.parentBorrowings||[]).map(b=>({...b,parentName:p.name||"Unnamed parent",parentUsername:p.username||p.email||"—",parentId:p.parentId||""})));
+}
+function renderParentBooks(){
+  const all=allParentBorrowings();
+  const q=$("booksSearch").value.trim().toLowerCase();
+  const rows=all.filter(b=>[b.parentName,b.parentUsername,b.parentId,b.bookTitle,b.bookAuthor,b.barcode].join(" ").toLowerCase().includes(q));
+  $("parentBorrowTotal").textContent=all.length;
+  $("parentBorrowOut").textContent=all.filter(b=>!b.returnDate).length;
+  $("parentBorrowReturned").textContent=all.filter(b=>!!b.returnDate).length;
+  $("parentFeesOutstanding").textContent=money(all.filter(b=>!b.feePaid).reduce((sum,b)=>sum+Number(b.currentFee||0),0));
+  $("booksResultCount").textContent=`Showing ${rows.length} of ${all.length} records`;
+  $("parentBookRows").innerHTML=rows.map(b=>`<tr>
+    <td><div class="person">${esc(b.parentName)}</div><div class="sub">${esc(b.parentId)}</div></td>
+    <td>${esc(b.parentUsername)}</td>
+    <td><div class="person">${esc(b.bookTitle||"Unknown book")}</div><div class="sub">${esc(b.bookAuthor||"")}</div></td>
+    <td>${esc(b.barcode||"—")}</td>
+    <td>${esc(b.borrowDate||"—")}</td>
+    <td>${esc(b.returnDate||"—")}</td>
+    <td><strong>${money(b.currentFee||0)}</strong></td>
+    <td><button class="open fee-toggle" data-tx-id="${esc(b.txId)}" data-paid="${b.feePaid?"true":"false"}">${b.feePaid?"✓ Paid":"Mark paid"}</button><div class="sub">${b.feePaid?"Recorded as paid":"Unpaid"}</div></td>
+  </tr>`).join("");
+  $("booksEmpty").classList.toggle("hidden",rows.length!==0);
+}
+function openDetails(index){
+  const p=parentData[index];if(!p)return;
+  $("detailName").textContent=p.name||"Unnamed parent";
+  $("detailId").textContent=`Parent record · ${p.parentId||"No ID"}`;
+  $("detailUsername").textContent=p.username||p.email||"—";
+  $("detailParentId").textContent=p.parentId||"—";
+  $("detailFee").textContent=p.weeklyBorrowFee==null?"—":Number(p.weeklyBorrowFee).toLocaleString(undefined,{style:"currency",currency:"MXN"});
+  $("detailChildCount").textContent=(p.children||[]).length;
+  $("childList").innerHTML=(p.children||[]).length?(p.children||[]).map(c=>`<div class="child"><div><strong>${esc(c.name||"Unnamed student")}</strong><div class="sub">${esc(c.studentId||"")}</div></div><span class="pill">${esc(c.grade||"Grade not set")}</span></div>`).join(""):'<div class="empty">No students are linked to this parent.</div>';
+  const borrowings=p.parentBorrowings||[];
+  $("borrowList").innerHTML=borrowings.length?borrowings.slice().sort((a,b)=>String(b.borrowDate||"").localeCompare(String(a.borrowDate||""))).map(b=>`<div class="child"><div><strong>${esc(b.bookTitle||"Unknown book")}</strong><div class="sub">${esc(b.bookAuthor||"")}${b.borrowerName?" · Borrowed by "+esc(b.borrowerName):""}</div><div class="sub">Borrowed: ${esc(b.borrowDate||"—")}${b.returnDate?" · Returned: "+esc(b.returnDate):""}</div><div class="sub">Fee: ${money(b.currentFee||0)} · ${b.feePaid?"Paid":"Unpaid"}</div></div><span class="pill">${b.returnDate?"Returned":"Currently borrowed"}</span></div>`).join(""):'<div class="empty">No borrowing records found for this parent or linked students.</div>';
+  $("detailModal").classList.remove("hidden");
+}
+$("loginBtn").addEventListener("click",async()=>{
+  $("loginMsg").textContent="";
+  try{getRegistrationNumber();}catch(e){$("loginMsg").textContent=e.message;return;}
+  $("loginBtn").disabled=true;
+  try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);showApp();await loadParents();}
+  catch(e){$("loginMsg").textContent=e.code==="auth/invalid-credential"?"Email or password is incorrect.":(e.message||"Sign-in failed.");}
+  finally{$("loginBtn").disabled=false;}
+});
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")$("loginBtn").click();});
+$("logoutBtn").addEventListener("click",async()=>{await auth.signOut();showLogin();});
+$("refreshBtn").addEventListener("click",loadParents);
+$("search").addEventListener("input",renderRows);
+$("booksSearch").addEventListener("input",renderParentBooks);
+document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===button));
+  document.querySelectorAll(".tabview").forEach(view=>view.classList.toggle("hidden",view.id!==button.dataset.tab));
+  if(button.dataset.tab==="parentBooksTab")renderParentBooks();
+}));
+$("parentRows").addEventListener("click",e=>{const b=e.target.closest("[data-parent-index]");if(b)openDetails(Number(b.dataset.parentIndex));});
+$("parentBookRows").addEventListener("click",async e=>{
+  const button=e.target.closest("[data-tx-id]");
+  if(!button)return;
+  const txId=button.dataset.txId;
+  const paid=button.dataset.paid!=="true";
+  button.disabled=true;
+  try{
+    const user=auth.currentUser;
+    if(!user)throw new Error("Please sign in again.");
+    const registrationNumber=getRegistrationNumber();
+    const token=await user.getIdToken();
+    const url=new URL(`${API_BASE}/api/teacher/parent-fee`);
+    url.searchParams.set('registrationNumber',registrationNumber);
+    const response=await fetch(url,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
+      body:JSON.stringify({txId,paid})
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.error||"Could not update payment status.");
+    for(const parent of parentData){
+      const record=(parent.parentBorrowings||[]).find(b=>String(b.txId)===txId);
+      if(record){record.feePaid=paid;record.feePaidAt=payload.feePaidAt||null;break;}
+    }
+    renderParentBooks();
+  }catch(err){alert(err.message||"Could not update payment status.");button.disabled=false;}
+});
+
+$("closeModal").addEventListener("click",()=>$("detailModal").classList.add("hidden"));
+$("detailModal").addEventListener("click",e=>{if(e.target===$("detailModal"))$("detailModal").classList.add("hidden");});
+auth.onAuthStateChanged(user=>{if(user){showApp();loadParents();}else showLogin();});
+</script>
+</body>
+</html>
