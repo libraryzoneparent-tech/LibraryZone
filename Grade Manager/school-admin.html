@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17365d"><title>Administración de escuelas</title>
+  <style>
+    :root{--navy:#17365d;--blue:#2f75b5;--ink:#203047;--muted:#68788b;--line:#d7e0e9;--bg:#f1f4f8;--red:#a54545;--green:#27724e}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Aptos",Calibri,system-ui,sans-serif}.wrap{max-width:1100px;margin:36px auto;padding:0 18px}.card{background:white;border:1px solid var(--line);border-radius:5px;padding:18px;margin:14px 0}.hero{background:var(--navy);color:#fff;border-radius:5px;padding:22px}.hero h1{margin:0}.muted{color:var(--muted)}button,input{font:inherit}.btn{border:1px solid var(--line);background:white;color:var(--navy);padding:8px 12px;border-radius:4px;cursor:pointer;font-weight:650}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.danger{color:var(--red)}.btn:disabled{opacity:.6;cursor:wait}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.status{padding:10px 12px;background:#eef5fb;border-left:3px solid var(--blue);margin:10px 0}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--navy)}code{overflow-wrap:anywhere}.hidden{display:none!important}.pill{border-radius:4px;background:#e8f4ed;color:var(--green);padding:3px 7px;font-size:12px}.pill.off{background:#fbecec;color:var(--red)}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero"><h1>Administración de escuelas</h1><p>Control de organizaciones y números de registro</p></header>
+    <section id="signIn" class="card"><p>Inicia sesión con la cuenta de Google que usarás como administradora de la plataforma.</p><button id="signInButton" class="btn primary">Continuar con Google</button></section>
+    <section id="bootstrap" class="card hidden"><h2>Activar tu cuenta de administración</h2><p>Esta cuenta aún no tiene el rol de administrador global. Copia tu UID y crea el documento indicado una sola vez en Cloud Firestore.</p><div class="status"><strong>UID:</strong> <code id="uidValue"></code> <button class="btn" id="copyUid">Copiar UID</button></div><p>En la colección <code>platformAdmins</code>, crea un documento con ese UID como ID y estos campos:</p><pre>{ "active": true }</pre><p>Después pulsa “Comprobar acceso”.</p><button id="checkAccess" class="btn primary">Comprobar acceso</button> <button id="bootstrapSignOut" class="btn">Cerrar sesión</button></section>
+    <section id="dashboard" class="hidden">
+      <section class="card"><div class="row" style="justify-content:space-between"><div><h2>Número de registro de organización</h2><p class="muted">Cada número se puede usar una sola vez para registrar una escuela y su cuenta principal.</p></div><button id="issueCode" class="btn primary">Generar número</button></div><div id="newCode" class="status hidden"></div><div class="table-wrap"><table><thead><tr><th>Número</th><th>Estado</th><th>Escuela</th><th>Emitido</th></tr></thead><tbody id="codesBody"></tbody></table></div></section>
+      <section class="card"><div class="row" style="justify-content:space-between"><div><h2>Escuelas</h2><p class="muted">Activa o pausa el acceso a una organización. Los datos de calificaciones permanecen en la escuela.</p></div><button id="refresh" class="btn">Actualizar</button></div><div class="table-wrap"><table><thead><tr><th>Escuela</th><th>Principal UID</th><th>Estado</th><th>Creada</th><th></th></tr></thead><tbody id="schoolsBody"></tbody></table></div></section>
+      <div class="row"><span class="muted" id="adminIdentity"></span><button id="signOutButton" class="btn">Cerrar sesión</button></div>
+    </section>
+    <p id="message" class="status hidden"></p>
+  </main>
+  <script type="module">
+    import {auth,db} from './firebase-config.js';
+    import {GoogleAuthProvider,onAuthStateChanged,signInWithPopup,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+    import {doc,getDoc,getDocs,collection,writeBatch,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+    const $=s=>document.querySelector(s);let currentUser=null;
+    const showMessage=s=>{$('#message').textContent=s;$('#message').classList.remove('hidden')};
+    async function checkAccess(){if(!currentUser)return;const snap=await getDoc(doc(db,'platformAdmins',currentUser.uid));if(snap.exists()&&snap.data().active===true){$('#bootstrap').classList.add('hidden');$('#dashboard').classList.remove('hidden');$('#adminIdentity').textContent='Sesión: '+(currentUser.email||currentUser.uid);await refreshAll()}else{$('#dashboard').classList.add('hidden');$('#bootstrap').classList.remove('hidden');$('#uidValue').textContent=currentUser.uid}}
+    async function refreshAll(){try{const [schools,codes]=await Promise.all([getDocs(collection(db,'schools')),getDocs(collection(db,'organizationCodes'))]);$('#schoolsBody').innerHTML=schools.docs.map(x=>{const d=x.data();return `<tr><td>${escapeHtml(d.name||'')}</td><td><code>${escapeHtml(d.principalUid||'')}</code></td><td><span class="pill ${d.status==='active'?'':'off'}">${escapeHtml(d.status||'')}</span></td><td>${d.createdAt?.toDate?.().toLocaleDateString?.()||'—'}</td><td><button class="btn ${d.status==='active'?'danger':'primary'}" data-toggle-school="${escapeHtml(x.id)}" data-status="${escapeHtml(d.status||'')}">${d.status==='active'?'Pausar':'Activar'}</button></td></tr>`}).join('')||'<tr><td colspan="5">Todavía no hay escuelas.</td></tr>';
+      $('#codesBody').innerHTML=codes.docs.map(x=>{const d=x.data();return `<tr><td><code>${escapeHtml(x.id)}</code></td><td><span class="pill ${d.used?'off':''}">${d.used?'Usado':'Disponible'}</span></td><td>${escapeHtml(d.schoolId||'—')}</td><td>${d.createdAt?.toDate?.().toLocaleDateString?.()||'—'}</td></tr>`}).join('')||'<tr><td colspan="4">Todavía no hay números emitidos.</td></tr>';
+      $('#schoolsBody').querySelectorAll('[data-toggle-school]').forEach(b=>b.onclick=async()=>{const active=b.dataset.status==='active',id=b.dataset.toggleSchool;if(!confirm(active?'¿Pausar esta escuela? Los miembros perderán acceso mientras esté pausada.':'¿Reactivar esta escuela?'))return;try{const batch=writeBatch(db);batch.update(doc(db,'schools',id),{status:active?'paused':'active'});batch.update(doc(db,'schoolDirectory',id),{status:active?'paused':'active'});await batch.commit();await refreshAll()}catch(e){showMessage('No se pudo actualizar la escuela: '+e.message)}});
+    }catch(e){showMessage('No se pudo cargar Firebase: '+(e.message||e))}}
+    function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    $('#signInButton').onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){showMessage('No se pudo iniciar sesión: '+e.message)}};
+    $('#copyUid').onclick=async()=>{await navigator.clipboard.writeText(currentUser.uid);showMessage('UID copiado.')};
+    $('#checkAccess').onclick=checkAccess;$('#refresh').onclick=refreshAll;
+    $('#issueCode').onclick=async()=>{const bytes=crypto.getRandomValues(new Uint8Array(16));const code='ORG-'+[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();try{await setDoc(doc(db,'organizationCodes',code),{used:false,issuedBy:currentUser.uid,createdAt:serverTimestamp()});$('#newCode').innerHTML=`<strong>Número listo para entregar al principal:</strong><br><code style="font-size:18px">${code}</code> <button class="btn" id="copyCode">Copiar</button><p>Guárdalo ahora. Se mostrará en la lista, pero solo se podrá canjear una vez.</p>`;$('#newCode').classList.remove('hidden');$('#copyCode').onclick=()=>navigator.clipboard.writeText(code);await refreshAll()}catch(e){showMessage('No se pudo crear el número: '+e.message)}};
+    $('#signOutButton').onclick=()=>signOut(auth).then(()=>location.reload());$('#bootstrapSignOut').onclick=()=>signOut(auth).then(()=>location.reload());
+    onAuthStateChanged(auth,user=>{currentUser=user;$('#signIn').classList.toggle('hidden',!!user);if(user)checkAccess();else{$('#dashboard').classList.add('hidden');$('#bootstrap').classList.add('hidden')}});
+  </script>
+</body>
+</html>
